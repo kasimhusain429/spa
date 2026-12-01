@@ -1,0 +1,161 @@
+.section {
+  position: relative;
+  color: var(--green);
+}
+
+/* ───────── Default (mobile / reduced motion): swipeable cards ───────── */
+.track { padding: 5rem 0 4rem; }
+.stage { position: relative; }
+.circle { display: none; }
+.copy { padding: 0 var(--gutter); text-align: center; }
+.heading { font-size: 4.75rem; line-height: 0.85; }
+.lede { margin: 1rem auto 0; max-width: 20rem; line-height: 1.2; }
+.deck {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 2.5rem var(--gutter) 1.5rem;
+  scrollbar-width: none;
+}
+.deck::-webkit-scrollbar { display: none; }
+.card {
+  position: relative;
+  flex: 0 0 min(19rem, 82vw);
+  scroll-snap-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 2.2rem 0.3rem 0.3rem;
+  border-radius: 0.65rem;
+  background: var(--paper);
+  color: var(--teak);
+  box-shadow: 0 1.5rem 3rem -1.5rem rgb(16 41 28 / 0.35);
+}
+.tab {
+  position: absolute;
+  top: -0.7rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.35rem 0.8rem 0.3rem;
+  border-radius: 999px;
+  background: var(--linen-2);
+  color: var(--teak);
+}
+.cardTitle {
+  font-size: 2.6rem;
+  line-height: 0.85;
+  padding: 0 1rem;
+  min-height: 1.7em;
+  display: flex;
+  align-items: center;
+}
+.num { font-size: 2.6rem; line-height: 1; margin: 0.6rem 0 0.4rem; }
+.text {
+  padding: 0 1.2rem;
+  min-height: 4.2em;
+  color: var(--green);
+  text-transform: none;
+  font-size: max(0.8rem, 12px);
+  line-height: 1.35;
+}
+.photo {
+  position: relative;
+  align-self: stretch;
+  margin-top: 1.2rem;
+  height: 11rem;
+  border-radius: 0.45rem;
+  overflow: hidden;
+}
+.photo img { object-fit: cover; }
+.book { display: flex; width: max-content; margin: 1.5rem auto 0; }
+
+/* ───────── Desktop pinned version ───────── */
+.pinned .track {
+  height: 450svh;
+  padding: 0;
+}
+.pinned .stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.pinned .circle {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  width: 95rem;
+  height: 95rem;
+  margin-left: -47.5rem;
+  border-radius: 50%;
+  background: var(--sage-light);
+  z-index: 0;
+}
+.pinned .label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -1.125rem 0 0 -1.125rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--linen);
+  color: var(--green);
+  transform: rotate(var(--a)) translateY(-47.5rem) rotate(calc(-1 * var(--a)));
+  z-index: 1;
+}
+.pinned .rail {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.pinned .traveller {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2rem;
+  height: auto;
+  margin: -1.6rem 0 0 -1rem;
+}
+.pinned .copy {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  width: 40rem;
+  z-index: 0;
+}
+.pinned .heading { font-size: 7rem; }
+.pinned .lede { margin-top: 1.25rem; }
+.pinned .deck {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+  padding: 0;
+  transform-origin: 0 0;
+}
+.pinned .card {
+  position: absolute;
+  width: 28rem;
+  height: 32.5rem;
+  padding-top: 2.4rem;
+  visibility: hidden;
+  will-change: transform;
+}
+.pinned .cardTitle { font-size: 3.4rem; }
+.pinned .num { font-size: 3.4rem; }
+.pinned .photo { flex: 1; height: auto; }
+.pinned .book {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 2rem;
+  margin: 0;
+  z-index: 3;
+}

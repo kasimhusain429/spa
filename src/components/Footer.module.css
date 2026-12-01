@@ -1,0 +1,35 @@
+.footer {
+  position: relative;
+  padding: 0 var(--gutter);
+  color: var(--green);
+  background: var(--linen);
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: 3rem;
+  padding: 2.5rem 0 4rem;
+  border-top: 1px solid currentColor;
+}
+.brand { display: flex; gap: 2.5rem; }
+.logo { width: 7.5rem; flex: none; }
+.logo img { width: 100%; height: auto; }
+.details { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.4rem; }
+.cols { display: flex; gap: 5rem; }
+.cols ul { display: flex; flex-direction: column; gap: 0.75rem; }
+.cols a { display: inline-block; padding: 0.15rem 0; }
+.bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 0 1.5rem;
+  border-top: 1px solid currentColor;
+}
+
+@media (max-width: 899px) {
+  .top { flex-direction: column; gap: 2.5rem; }
+  .brand { flex-direction: column; gap: 1.5rem; }
+  .cols { gap: 3rem; }
+  .cols a { padding: 0.55rem 0; }
+  .bottom { flex-direction: column; }
+}

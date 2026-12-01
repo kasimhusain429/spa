@@ -1,0 +1,140 @@
+.section {
+  position: relative;
+  padding-top: 6rem;
+  color: var(--green);
+  overflow-x: clip; /* the dome may rise upward, never sideways */
+}
+.rise {
+  position: absolute;
+  left: 50%;
+  top: -14rem;
+  width: 170vw;
+  height: 60rem;
+  margin-left: -85vw;
+  border-radius: 50% 50% 0 0 / 30rem 30rem 0 0;
+  background: var(--linen);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+.wall {
+  position: relative;
+  height: 74rem;
+  margin: 0 var(--gutter);
+}
+.side {
+  position: absolute;
+  top: 24rem;
+}
+.sideL { left: 0; }
+.sideR { right: 0; top: 30rem; }
+.center {
+  position: absolute;
+  left: 50%;
+  top: 22rem;
+  transform: translateX(-50%);
+  width: 52rem;
+  text-align: center;
+  z-index: 0;
+}
+.find {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.875rem;
+  line-height: 1;
+}
+.find svg { width: 1.2rem; height: 1.2rem; stroke-width: 1.75; }
+.cities {
+  margin-top: 1.25rem;
+  font-size: 7rem;
+  line-height: 0.85;
+}
+.drag { margin-top: 1.5rem; opacity: 0.6; }
+
+.tileWrap {
+  position: absolute;
+  z-index: 1;
+  will-change: transform;
+}
+.tile {
+  position: relative;
+  border-radius: 0.6rem;
+  overflow: hidden;
+  box-shadow: 0 1.4rem 2.8rem -1.6rem rgb(16 41 28 / 0.45);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.tile:active { cursor: grabbing; }
+.tile img { width: 100%; height: auto; pointer-events: none; }
+
+/* ───────── Branch list ───────── */
+.branches { padding: 6rem var(--gutter) 8rem; }
+.listHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  padding-bottom: 1.5rem;
+}
+.listTitle { font-size: 4.75rem; line-height: 0.85; }
+.list { border-top: 1px solid currentColor; }
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22rem 1fr 14rem 10rem;
+  align-items: center;
+  gap: 2rem;
+  padding: 1.75rem 0;
+  border-bottom: 1px solid currentColor;
+  isolation: isolate;
+}
+.row::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(var(--gutter) * -1);
+  background: var(--sage-light);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform 0.6s var(--ease);
+  z-index: -1;
+}
+@media (hover: hover) {
+  .row:hover::before { transform: scaleY(1); }
+  .row:hover .bName { transform: translateX(1rem); }
+}
+.bName { font-size: 4.75rem; line-height: 0.85; transition: transform 0.6s var(--ease); }
+.addr { text-transform: none; line-height: 1.4; max-width: 30rem; font-size: max(0.875rem, 13px); }
+.tels { display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; }
+.tels a { padding: 0.25rem 0; }
+.dir {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+}
+.dir svg { width: 1rem; height: 1rem; transition: transform 0.4s var(--ease); }
+@media (hover: hover) {
+  .dir:hover svg { transform: translate(0.2rem, -0.2rem); }
+}
+
+@media (max-width: 899px) {
+  .section { padding-top: 3rem; }
+  .rise { top: -6rem; height: 30rem; border-radius: 50% 50% 0 0 / 12rem 12rem 0 0; }
+  .wall { height: 46rem; }
+  .side { display: none; }
+  .center { top: 16rem; width: 100%; }
+  .cities { font-size: 4rem; }
+  .tileWrap { width: 9rem !important; }
+  .tileWrap:nth-child(n + 10) { display: none; }
+  .tile { cursor: default; }
+  .branches { padding: 3rem var(--gutter) 5rem; }
+  .listHead { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+  .listTitle { font-size: 3.4rem; }
+  .row { grid-template-columns: 1fr; gap: 0.75rem; padding: 1.5rem 0; }
+  .bName { font-size: 3rem; }
+  .tels { flex-direction: row; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+  .dir { justify-self: start; }
+}

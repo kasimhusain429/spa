@@ -1,0 +1,249 @@
+.intro {
+  position: relative;
+  color: var(--green);
+}
+
+/* ───────── Hero ───────── */
+.hero {
+  position: relative;
+  height: 100svh;
+  min-height: 40rem;
+  z-index: 2;
+}
+
+.capsule {
+  position: absolute;
+  left: 50%;
+  top: 6.5rem;
+  width: 34rem;
+  margin-left: -17rem;
+  height: calc(100% - 6.5rem + 12rem);
+  border-radius: 999px;
+  overflow: hidden;
+  z-index: 2; /* above the real headline; its linen copy shows inside */
+  isolation: isolate;
+  transform: translateZ(0);
+}
+.media,
+.media video,
+.media canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.media video { object-fit: cover; filter: sepia(0.25) saturate(0.85) contrast(1.05); }
+.media[data-gl="true"] video { opacity: 0; }
+.media canvas { z-index: 1; }
+
+.ghostLayer {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.headline {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  pointer-events: none;
+}
+.ghost { color: var(--linen); }
+.left,
+.right {
+  position: absolute;
+  font-size: 11.625rem;
+  display: flex;
+  flex-direction: column;
+}
+.left { left: var(--gutter); top: 7.2rem; }
+.right { right: var(--gutter); top: 20.5rem; align-items: flex-end; text-align: right; }
+.row { display: block; white-space: nowrap; }
+.char { display: inline-block; will-change: transform; }
+
+.sub {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--gutter) + 0.4rem);
+  top: 27.5rem;
+  width: 10.5rem;
+  line-height: 1;
+  text-align: left;
+}
+
+.actions {
+  position: absolute;
+  z-index: 3;
+  left: var(--gutter);
+  bottom: 2.8rem;
+  display: flex;
+  gap: 1.5rem;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: max(2.5rem, 40px);
+  height: max(2.5rem, 40px);
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--linen);
+  transition: transform 0.2s ease-in;
+}
+.icon svg { width: 45%; height: 45%; stroke-width: 1.75; }
+@media (hover: hover) {
+  .icon:hover { transform: scale(1.1); }
+}
+
+/* ───────── About ───────── */
+.about {
+  position: relative;
+  padding: 22rem var(--gutter) 34rem;
+}
+
+.balls {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.ball {
+  position: absolute;
+  border-radius: 50%;
+  overflow: hidden;
+  will-change: transform;
+}
+.ball img { object-fit: cover; }
+.p1 { width: 30rem; height: 30rem; left: -6rem; top: 14rem; }
+.p2 { width: 27rem; height: 27rem; right: -5rem; top: 4rem; }
+.l1 { width: 42rem; height: 42rem; left: calc(50% - 21rem); top: 16rem; background: var(--paper); }
+.p3 { width: 25rem; height: 25rem; right: 9rem; top: 40rem; }
+.l2 { width: 32rem; height: 32rem; left: 6rem; top: 46rem; background: var(--paper); }
+.seam {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.seam::before,
+.seam::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgb(30 92 56 / 0.14);
+}
+.seam::before { inset: 8%; }
+.seam::after { inset: 22%; border-color: rgb(30 92 56 / 0.08); }
+
+.stream {
+  position: absolute;
+  left: 0;
+  top: -100svh;
+  width: 100%;
+  height: calc(100% + 100svh);
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.streamDrop {
+  position: absolute;
+  left: 0;
+  top: -100svh;
+  width: 1.6rem;
+  margin: -1.4rem 0 0 -0.8rem;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+}
+.streamDrop svg { width: 100%; height: auto; }
+
+.statementWrap {
+  position: relative;
+  z-index: 2;
+  width: 33rem;
+  margin: 0 auto;
+}
+.statement {
+  font-size: 2.625rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.storyBtn {
+  position: absolute;
+  left: calc(100% + 3rem);
+  top: calc(100% + 1rem);
+  width: 9.5rem;
+  height: 9.5rem;
+  border-radius: 50%;
+  background: var(--sage);
+  color: var(--green);
+  font-size: 1.875rem;
+  line-height: 0.9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  padding: 0.3rem 0.8rem 0;
+  transition: transform 0.4s var(--ease), background-color 0.3s ease;
+}
+@media (hover: hover) {
+  .storyBtn:hover { transform: scale(1.08) rotate(-6deg); background: var(--sage-deep); }
+}
+
+/* ───────── Mobile ───────── */
+@media (max-width: 899px) {
+  .hero { height: 100svh; min-height: 36rem; }
+  .capsule {
+    top: 12.2rem;
+    width: 13rem;
+    margin-left: -6.5rem;
+    height: calc(100% - 12.2rem + 5rem);
+  }
+  .left,
+  .right { font-size: 4.9rem; }
+  .left { top: 4.8rem; }
+  .right { top: auto; bottom: 7.6rem; }
+  .sub {
+    left: auto;
+    right: var(--gutter);
+    top: 9.2rem;
+    width: 9.5rem;
+    text-align: right;
+  }
+  .actions {
+    left: auto;
+    right: var(--gutter);
+    bottom: 1.1rem;
+    gap: 0.6rem;
+  }
+  .about { padding: 9rem var(--gutter) 18rem; }
+  .stream, .streamDrop { display: none; }
+  .statementWrap { width: 100%; max-width: 30rem; }
+  .statement { font-size: 2rem; }
+  .storyBtn {
+    position: relative;
+    left: auto;
+    top: auto;
+    margin: 2.5rem auto 0;
+    width: 7.5rem;
+    height: 7.5rem;
+    font-size: 1.5rem;
+  }
+  .p1 { width: 14rem; height: 14rem; left: -4rem; top: 2rem; }
+  .p2 { width: 12rem; height: 12rem; right: -3rem; top: 26rem; }
+  .l1 { width: 22rem; height: 22rem; left: calc(50% - 11rem); top: 6rem; }
+  .p3 { width: 11rem; height: 11rem; right: auto; left: 1rem; top: 36rem; }
+  .l2 { display: none; }
+}
+
+/* Tablet portrait: same composition as phone, scaled so the type still crosses the capsule */
+@media (min-width: 641px) and (max-width: 899px) {
+  .left,
+  .right { font-size: 8.4rem; }
+  .capsule { top: 15rem; width: 21rem; margin-left: -10.5rem; height: calc(100% - 15rem + 6rem); }
+  .sub { top: 12rem; width: 13.5rem; }
+  .right { bottom: 9rem; }
+  .statement { font-size: 2.4rem; }
+}
