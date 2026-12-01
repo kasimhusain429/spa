@@ -5,7 +5,8 @@ import { useRef } from "react";
 import { ArrowDown, Plus } from "lucide-react";
 import { brand, faqs } from "@/content/spa";
 import { useGsap } from "@/lib/useGsap";
-import { gsap, SplitText, prefersReducedMotion } from "@/lib/gsap";
+import { gsap, ScrollTrigger, SplitText, prefersReducedMotion } from "@/lib/gsap";
+import { MOTION } from "@/lib/motion";
 import { openOverlay } from "@/lib/ui";
 import { Drop } from "@/components/Preloader";
 import s from "./Questions.module.css";
@@ -30,14 +31,26 @@ export default function Questions() {
       const el = root.current!;
       if (prefersReducedMotion()) return;
 
-      el.querySelectorAll<HTMLElement>(`.${s.float}`).forEach((d, i) => {
-        const z = Number(d.dataset.z);
-        gsap.to(d, { y: "+=18", rotate: `+=${8 * (i % 2 ? 1 : -1)}`, duration: 2.4 + i * 0.3, ease: "sine.inOut", yoyo: true, repeat: -1 });
-        gsap.fromTo(
-          d.parentElement,
-          { y: `${30 * z}vh` },
-          { y: `${-30 * z}vh`, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } },
-        );
+      // The bob itself is a CSS animation (runs on the compositor, off the
+      // main thread); it only plays while the section is on screen.
+      ScrollTrigger.create({
+        trigger: el,
+        start: "top bottom",
+        end: "bottom top",
+        onToggle: (self) => (el.dataset.inview = String(self.isActive)),
+      });
+
+      // Mouse/trackpad only: drops drift at their own depth as you scroll.
+      const mm = gsap.matchMedia();
+      mm.add(MOTION.scrollLinked, () => {
+        el.querySelectorAll<HTMLElement>(`.${s.float}`).forEach((d) => {
+          const z = Number(d.dataset.z);
+          gsap.fromTo(
+            d.parentElement,
+            { y: `${30 * z}vh` },
+            { y: `${-30 * z}vh`, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } },
+          );
+        });
       });
 
       const split = SplitText.create(el.querySelector(`.${s.big}`), { type: "words,chars" });
@@ -55,6 +68,7 @@ export default function Questions() {
         duration: 1,
         scrollTrigger: { trigger: el.querySelector(`.${s.faq}`), start: "top 85%" },
       });
+      return () => mm.revert();
     },
     root,
   );
@@ -69,8 +83,19 @@ export default function Questions() {
     <section ref={root} className={s.section} id="questions" data-bg="#10291c" data-theme="dark" aria-labelledby="questions-title">
       <div className={s.drops} aria-hidden="true">
         {drops.map((d, i) => (
-          <div key={i} className={s.slot} style={{ left: `${d.x}%`, top: `${d.y}%` }}>
-            <div className={s.float} data-z={d.z} style={{ rotate: `${d.r}deg`, scale: String(d.z) }}>
+          <div key={i} className={s.slot} data-low={d.y > 50} style={{ left: `${d.x}%`, top: `${d.y}%` }}>
+            <div
+              className={s.float}
+              data-z={d.z}
+              style={
+                {
+                  rotate: `${d.r}deg`,
+                  scale: String(d.z),
+                  "--bob-dur": `${2.4 + i * 0.3}s`,
+                  "--bob-delay": `${-i * 0.7}s`,
+                } as React.CSSProperties
+              }
+            >
               <Drop />
             </div>
           </div>

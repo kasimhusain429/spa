@@ -7,6 +7,7 @@ import { ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import { treatments } from "@/content/spa";
 import { useGsap } from "@/lib/useGsap";
 import { useFitText } from "@/lib/useFitText";
+import { MOTION } from "@/lib/motion";
 import { gsap, ScrollTrigger, prefersReducedMotion } from "@/lib/gsap";
 import RippleSlides, { type RippleSlidesHandle } from "@/components/webgl/RippleSlides";
 import { Drop } from "@/components/Preloader";
@@ -127,16 +128,37 @@ export default function Treatments() {
       });
 
       if (prefersReducedMotion()) return;
-      // Mega title drifts up as it arrives (reference: translateY parallax)
-      gsap.fromTo(
-        title.current,
-        { yPercent: 35 },
-        { yPercent: 0, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "top 25%", scrub: true } },
-      );
-      gsap.from(el.querySelector(`.${s.arc}`), {
-        scale: 0.6,
-        ease: "none",
-        scrollTrigger: { trigger: el.querySelector(`.${s.stage}`), start: "top bottom", end: "top 30%", scrub: true },
+      const stage = el.querySelector(`.${s.stage}`);
+      const arc = el.querySelector(`.${s.arc}`);
+      const mm = gsap.matchMedia();
+      // Mouse/trackpad: the mega title drifts up and the arc grows with the scroll.
+      mm.add(MOTION.scrollLinked, () => {
+        gsap.fromTo(
+          title.current,
+          { yPercent: 35 },
+          { yPercent: 0, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "top 25%", scrub: true } },
+        );
+        gsap.from(arc, {
+          scale: 0.6,
+          ease: "none",
+          scrollTrigger: { trigger: stage, start: "top bottom", end: "top 30%", scrub: true },
+        });
+      });
+      // Touch: the same gestures, played once on arrival (see lib/motion).
+      mm.add(MOTION.entranceOnly, () => {
+        gsap.from(title.current, {
+          yPercent: 35,
+          autoAlpha: 0,
+          duration: 1.2,
+          clearProps: "transform",
+          scrollTrigger: { trigger: el, start: "top 85%", once: true },
+        });
+        gsap.from(arc, {
+          scale: 0.7,
+          duration: 1.6,
+          clearProps: "transform",
+          scrollTrigger: { trigger: stage, start: "top 90%", once: true },
+        });
       });
       gsap.from(el.querySelector(`.${s.circle}`), {
         scale: 0.7,
@@ -149,8 +171,9 @@ export default function Treatments() {
         duration: 1,
         stagger: 0.05,
         ease: "back.out(1.7)",
-        scrollTrigger: { trigger: el.querySelector(`.${s.stage}`), start: "top 60%" },
+        scrollTrigger: { trigger: stage, start: "top 60%" },
       });
+      return () => mm.revert();
     },
     root,
   );

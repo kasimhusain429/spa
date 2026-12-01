@@ -28,14 +28,27 @@ export default function Header({ instant = false }: { instant?: boolean }) {
         gsap.to(el, { autoAlpha: 1, y: 0, duration: 1, delay: 0.2, clearProps: "transform" }),
       );
     }
+    // Hide on a deliberate scroll down, show on a deliberate scroll up. The
+    // 12px dead zone stops momentum and address-bar bounces on phones from
+    // flicking the header back and forth.
     let hidden = false;
+    let anchor = 0;
+    let lastDir = 0;
     const st = ScrollTrigger.create({
       start: 0,
       end: "max",
       onUpdate(self) {
-        const shouldHide = self.direction === 1 && self.scroll() > window.innerHeight * 0.6;
-        if (shouldHide !== hidden) {
-          hidden = shouldHide;
+        const y = self.scroll();
+        if (self.direction !== lastDir) {
+          lastDir = self.direction;
+          anchor = y;
+        }
+        let next = hidden;
+        if (y < window.innerHeight * 0.6) next = false;
+        else if (y - anchor > 12) next = true;
+        else if (anchor - y > 12) next = false;
+        if (next !== hidden) {
+          hidden = next;
           el.dataset.hidden = String(hidden);
         }
       },

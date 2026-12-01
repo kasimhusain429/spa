@@ -6,6 +6,7 @@ import { ArrowUpRight, MapPin } from "lucide-react";
 import { brand, branches, formatPhone, galleryPhotos, mapsUrl } from "@/content/spa";
 import { useGsap } from "@/lib/useGsap";
 import { gsap, Draggable, prefersReducedMotion } from "@/lib/gsap";
+import { MOTION } from "@/lib/motion";
 import s from "./Spaces.module.css";
 
 // Scatter layout on the 1440 canvas: left %, top rem, width rem, rotation, parallax speed
@@ -31,24 +32,41 @@ export default function Spaces() {
     () => {
       const el = root.current!;
       const reduce = prefersReducedMotion();
+      const mm = gsap.matchMedia();
       if (!reduce) {
-        gsap.fromTo(
-          el.querySelector(`.${s.rise}`),
-          { scaleY: 0.25, scaleX: 0.7 },
-          {
-            scaleY: 1,
-            scaleX: 1,
-            ease: "none",
-            scrollTrigger: { trigger: el, start: "top bottom", end: "top 20%", scrub: true },
-          },
-        );
-        el.querySelectorAll<HTMLElement>(`.${s.tileWrap}`).forEach((t) => {
-          const sp = Number(t.dataset.speed);
+        const wallEl = el.querySelector(`.${s.wall}`);
+        const tiles = gsap.utils.toArray<HTMLElement>(`.${s.tileWrap}`, el);
+        // Mouse/trackpad: the dome grows and the photos drift with the scroll.
+        mm.add(MOTION.scrollLinked, () => {
           gsap.fromTo(
-            t,
-            { y: `${sp * 40}vh` },
-            { y: `${-sp * 12}vh`, ease: "none", scrollTrigger: { trigger: el.querySelector(`.${s.wall}`), start: "top bottom", end: "bottom top", scrub: true } },
+            el.querySelector(`.${s.rise}`),
+            { scaleY: 0.25, scaleX: 0.7 },
+            {
+              scaleY: 1,
+              scaleX: 1,
+              ease: "none",
+              scrollTrigger: { trigger: el, start: "top bottom", end: "top 20%", scrub: true },
+            },
           );
+          tiles.forEach((t) => {
+            const sp = Number(t.dataset.speed);
+            gsap.fromTo(
+              t,
+              { y: `${sp * 40}vh` },
+              { y: `${-sp * 12}vh`, ease: "none", scrollTrigger: { trigger: wallEl, start: "top bottom", end: "bottom top", scrub: true } },
+            );
+          });
+        });
+        // Touch: the dome is simply there; the photos settle in once.
+        mm.add(MOTION.entranceOnly, () => {
+          gsap.from(tiles, {
+            y: (i: number) => `${4 * Number(tiles[i].dataset.speed) + 2}rem`,
+            autoAlpha: 0,
+            duration: 1.2,
+            stagger: 0.06,
+            clearProps: "transform",
+            scrollTrigger: { trigger: wallEl, start: "top 85%", once: true },
+          });
         });
         gsap.from(el.querySelectorAll(`.${s.row}`), {
           y: 60,
@@ -74,8 +92,12 @@ export default function Spaces() {
             gsap.to(this.target, { scale: 1, duration: 0.5 });
           },
         });
-        return () => drags.forEach((d) => d.kill());
+        return () => {
+          drags.forEach((d) => d.kill());
+          mm.revert();
+        };
       }
+      return () => mm.revert();
     },
     root,
   );
@@ -105,6 +127,7 @@ export default function Spaces() {
               key={p.src}
               className={s.tileWrap}
               data-speed={speed}
+              data-i={i}
               style={{ left: `${left}%`, top: `${top}rem`, width: `${w}rem` }}
             >
               <figure className={s.tile} style={{ rotate: `${rot}deg` }}>

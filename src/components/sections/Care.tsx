@@ -6,6 +6,7 @@ import { ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import { testimonials } from "@/content/spa";
 import { useGsap } from "@/lib/useGsap";
 import { gsap, SplitText, prefersReducedMotion } from "@/lib/gsap";
+import { MOTION } from "@/lib/motion";
 import s from "./Care.module.css";
 
 // Photos lead; pebbles are quiet sage stones that peek out behind them.
@@ -68,25 +69,40 @@ export default function Care() {
     () => {
       const el = root.current!;
       const reduce = prefersReducedMotion();
+      const mm = gsap.matchMedia();
 
       if (!reduce) {
-        // Discs rise from below at their own speeds and settle under the
-        // headline. They only ever travel upward into place, so they never
-        // pass over the words.
+        // Discs rise from below and settle under the headline. They only ever
+        // travel upward into place, so they never pass over the words.
         const pileEl = el.querySelector(`.${s.pile}`);
-        el.querySelectorAll<HTMLElement>(`.${s.disc}`).forEach((d) => {
-          const speed = Number(d.dataset.speed);
-          gsap.fromTo(
-            d,
-            { y: `${28 * speed}vh`, scale: 0.86, rotate: -18 * (speed - 1) },
-            {
-              y: 0,
-              scale: 1,
-              rotate: 0,
-              ease: "none",
-              scrollTrigger: { trigger: pileEl, start: "top bottom", end: "top 40%", scrub: 1 },
-            },
-          );
+        const discs = gsap.utils.toArray<HTMLElement>(`.${s.disc}`, el);
+        // Mouse/trackpad: each disc rises with the scroll at its own speed.
+        mm.add(MOTION.scrollLinked, () => {
+          discs.forEach((d) => {
+            const speed = Number(d.dataset.speed);
+            gsap.fromTo(
+              d,
+              { y: `${28 * speed}vh`, scale: 0.86, rotate: -18 * (speed - 1) },
+              {
+                y: 0,
+                scale: 1,
+                rotate: 0,
+                ease: "none",
+                scrollTrigger: { trigger: pileEl, start: "top bottom", end: "top 40%", scrub: 1 },
+              },
+            );
+          });
+        });
+        // Touch: the pile rises once, staggered by speed, then stays still.
+        mm.add(MOTION.entranceOnly, () => {
+          gsap.from(discs, {
+            y: (i: number) => `${6 * Number(discs[i].dataset.speed)}rem`,
+            autoAlpha: 0,
+            duration: 1.3,
+            stagger: 0.08,
+            clearProps: "transform",
+            scrollTrigger: { trigger: pileEl, start: "top 88%", once: true },
+          });
         });
 
         const big = SplitText.create(el.querySelector(`.${s.big}`), { type: "lines,words,chars", linesClass: "line-mask" });
@@ -110,7 +126,7 @@ export default function Care() {
       const area = el.querySelector<HTMLElement>(`.${s.quoteArea}`)!;
       const letters = gsap.utils.toArray<HTMLElement>(`.${s.cursor} span`, el);
       const fine = window.matchMedia("(pointer: fine)").matches;
-      if (!fine || reduce) return;
+      if (!fine || reduce) return () => mm.revert();
       const movers = letters.map((l, k) => ({
         x: gsap.quickTo(l, "x", { duration: 0.25 + k * 0.045, ease: "power3" }),
         y: gsap.quickTo(l, "y", { duration: 0.25 + k * 0.045, ease: "power3" }),
@@ -128,6 +144,7 @@ export default function Care() {
         area.removeEventListener("pointermove", onMove);
         area.removeEventListener("pointerenter", onEnter);
         area.removeEventListener("pointerleave", onLeave);
+        mm.revert();
       };
     },
     root,

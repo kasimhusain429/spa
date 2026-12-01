@@ -51,11 +51,13 @@
   line-height: 0.85;
 }
 .drag { margin-top: 1.5rem; opacity: 0.6; }
+@media (hover: none), (pointer: coarse) {
+  .drag { display: none; } /* dragging is a mouse/trackpad feature */
+}
 
 .tileWrap {
   position: absolute;
   z-index: 1;
-  will-change: transform;
 }
 .tile {
   position: relative;
@@ -127,8 +129,21 @@
   .side { display: none; }
   .center { top: 16rem; width: 100%; }
   .cities { font-size: 4rem; }
+  /* Phone layout: a band of photos above the headline and one below it,
+     so nothing sits on the words or spills into the branch list. */
   .tileWrap { width: 9rem !important; }
-  .tileWrap:nth-child(n + 10) { display: none; }
+  .tileWrap[data-i="0"] { left: 2% !important; top: 0.5rem !important; }
+  .tileWrap[data-i="1"] { left: 54% !important; top: 0 !important; }
+  .tileWrap[data-i="2"] { left: 27% !important; top: 7rem !important; }
+  .tileWrap[data-i="3"] { left: 70% !important; top: 8rem !important; }
+  .tileWrap[data-i="4"] { left: 3% !important; top: 30rem !important; }
+  .tileWrap[data-i="5"] { left: 56% !important; top: 30.5rem !important; }
+  .tileWrap[data-i="6"] { left: 29% !important; top: 37rem !important; }
+  .tileWrap[data-i="7"] { left: 67% !important; top: 38.5rem !important; }
+  .tileWrap[data-i="8"],
+  .tileWrap[data-i="9"],
+  .tileWrap[data-i="10"],
+  .tileWrap[data-i="11"] { display: none; }
   .tile { cursor: default; }
   .branches { padding: 3rem var(--gutter) 5rem; }
   .listHead { flex-direction: column; align-items: flex-start; gap: 0.75rem; }

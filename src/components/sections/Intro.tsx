@@ -7,6 +7,7 @@ import { brand, story } from "@/content/spa";
 import { useGsap } from "@/lib/useGsap";
 import { gsap, ScrollTrigger, SplitText, prefersReducedMotion } from "@/lib/gsap";
 import { intro } from "@/lib/intro";
+import { MOTION } from "@/lib/motion";
 import { openOverlay } from "@/lib/ui";
 import HeroMedia, { type HeroMediaHandle } from "@/components/webgl/HeroMedia";
 import { Drop } from "@/components/Preloader";
@@ -131,19 +132,35 @@ export default function Intro() {
         },
       });
 
-      // ── Portholes: scale in and drift at their own speeds ──
-      el.querySelectorAll<HTMLElement>(`.${s.ball}`).forEach((b) => {
-        const speed = Number(b.dataset.speed);
-        gsap.fromTo(
-          b,
-          { scale: 0.72, yPercent: 0 },
-          {
-            scale: 1,
-            yPercent: speed * 100,
-            ease: "none",
-            scrollTrigger: { trigger: b, start: "top bottom", end: "bottom top", scrub: true },
-          },
-        );
+      // ── Portholes ──
+      // Mouse/trackpad: scale in and drift at their own speeds with the scroll.
+      // Touch: scale in once on arrival, then stay put (see lib/motion).
+      const mm = gsap.matchMedia();
+      const balls = el.querySelectorAll<HTMLElement>(`.${s.ball}`);
+      mm.add(MOTION.scrollLinked, () => {
+        balls.forEach((b) => {
+          gsap.fromTo(
+            b,
+            { scale: 0.72, yPercent: 0 },
+            {
+              scale: 1,
+              yPercent: Number(b.dataset.speed) * 100,
+              ease: "none",
+              scrollTrigger: { trigger: b, start: "top bottom", end: "bottom top", scrub: true },
+            },
+          );
+        });
+      });
+      mm.add(MOTION.entranceOnly, () => {
+        balls.forEach((b) => {
+          gsap.from(b, {
+            scale: 0.8,
+            autoAlpha: 0,
+            duration: 1.4,
+            clearProps: "transform",
+            scrollTrigger: { trigger: b, start: "top 92%", once: true },
+          });
+        });
       });
 
       // ── Oil stream: drawn from the capsule down to "Our story" ──
@@ -206,6 +223,7 @@ export default function Intro() {
         ro.disconnect();
         off();
         statement.revert();
+        mm.revert();
         draw.scrollTrigger?.kill();
         ScrollTrigger.removeEventListener("refresh", layout);
       };

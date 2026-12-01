@@ -45,7 +45,8 @@ const FRAGMENT = /* glsl */ `
     vec3 b = texture2D(uTex1, uv1).rgb;
     vec3 col = mix(a, b, mask);
     col += ring * 0.14 * vec3(1.0, 0.9, 0.68);
-    col += (hash(vUv * uRes + fract(uTime)) - 0.5) * 0.03;
+    // Still grain: a per-frame grain reads as shimmer on high-DPR phones.
+    col += (hash(vUv * uRes) - 0.5) * 0.03;
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -159,6 +160,7 @@ export default function RippleSlides({
 
     const hover = { v: 0, t: 0, x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
     const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return; // the lens is a hover effect
       const r = canvas.getBoundingClientRect();
       hover.tx = (e.clientX - r.left) / r.width;
       hover.ty = 1 - (e.clientY - r.top) / r.height;
@@ -168,12 +170,28 @@ export default function RippleSlides({
     wrap.addEventListener("pointermove", onMove);
     wrap.addEventListener("pointerleave", onLeave);
 
+    // Draw on demand: a still image is not redrawn 60 times a second.
+    let dirty = true;
     let visible = false;
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting), { rootMargin: "120px" });
+    const io = new IntersectionObserver(
+      ([e]) => {
+        visible = e.isIntersecting;
+        dirty = true;
+      },
+      { rootMargin: "120px" },
+    );
     io.observe(wrap);
+    const ro = new ResizeObserver(() => (dirty = true)); // resizing clears the canvas
+    ro.observe(canvas);
 
     const tick = (time: number) => {
       if (!visible || document.hidden || !plane.uniforms.uTex0.value) return;
+      const settling =
+        Math.abs(hover.t - hover.v) > 0.002 ||
+        Math.abs(hover.tx - hover.x) > 0.001 ||
+        Math.abs(hover.ty - hover.y) > 0.001;
+      if (!dirty && !busy.current && !settling) return;
+      dirty = false;
       hover.v += (hover.t - hover.v) * 0.07;
       hover.x += (hover.tx - hover.x) * 0.1;
       hover.y += (hover.ty - hover.y) * 0.1;
@@ -188,6 +206,7 @@ export default function RippleSlides({
       disposed = true;
       gsap.ticker.remove(tick);
       io.disconnect();
+      ro.disconnect();
       wrap.removeEventListener("pointermove", onMove);
       wrap.removeEventListener("pointerleave", onLeave);
       plane.dispose();

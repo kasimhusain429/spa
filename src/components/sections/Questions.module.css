@@ -7,8 +7,20 @@
 }
 .drops { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
 .slot { position: absolute; }
-.float { width: 2.6rem; }
+/* Gentle bob as a CSS animation of the independent `translate` property:
+   the compositor runs it, it composes with each drop's rotate/scale, and
+   it only plays while the section is on screen. */
+.float {
+  width: 2.6rem;
+  animation: bob var(--bob-dur, 2.6s) ease-in-out var(--bob-delay, 0s) infinite alternate;
+  animation-play-state: paused;
+}
+.section[data-inview="true"] .float { animation-play-state: running; }
 .float svg { width: 100%; height: auto; }
+@keyframes bob {
+  from { translate: 0 -0.55rem; }
+  to { translate: 0 0.55rem; }
+}
 
 .inner {
   position: relative;
@@ -84,4 +96,6 @@
   .faq { columns: 1; margin-top: 4.5rem; }
   .faq summary { font-size: 1.5rem; }
   .float { width: 1.8rem; }
+  /* Without scroll drift the lower drops would sit among the FAQ copy. */
+  .slot[data-low="true"] { display: none; }
 }

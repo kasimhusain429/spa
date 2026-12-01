@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { gsap, registerGsap, prefersReducedMotion } from "@/lib/gsap";
 import { intro } from "@/lib/intro";
 import { getLenis } from "@/components/providers/SmoothScroll";
@@ -9,16 +9,19 @@ import s from "./Preloader.module.css";
 const GATE_KEY = "gds-gate";
 
 export function Drop({ className }: { className?: string }) {
+  // One gradient per drop: a shared id breaks every drop once the first
+  // copy sits inside a display:none element (as it does on phones).
+  const gradient = `drop-shine-${useId().replace(/:/g, "")}`;
   return (
     <svg className={className} viewBox="0 0 40 52" aria-hidden="true">
       <defs>
-        <radialGradient id="dropShine" cx="38%" cy="62%" r="60%">
+        <radialGradient id={gradient} cx="38%" cy="62%" r="60%">
           <stop offset="0" stopColor="#f3dc93" />
           <stop offset="0.55" stopColor="#c49a3a" />
           <stop offset="1" stopColor="#8d6a20" />
         </radialGradient>
       </defs>
-      <path d="M20 1C20 1 4 22 4 33.5 4 43 11.2 51 20 51s16-8 16-17.5C36 22 20 1 20 1Z" fill="url(#dropShine)" />
+      <path d="M20 1C20 1 4 22 4 33.5 4 43 11.2 51 20 51s16-8 16-17.5C36 22 20 1 20 1Z" fill={`url(#${gradient})`} />
       <ellipse cx="14" cy="34" rx="3.2" ry="5.5" fill="#fff7dc" opacity="0.55" />
     </svg>
   );

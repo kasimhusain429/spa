@@ -60,7 +60,7 @@
 .left { left: var(--gutter); top: 7.2rem; }
 .right { right: var(--gutter); top: 20.5rem; align-items: flex-end; text-align: right; }
 .row { display: block; white-space: nowrap; }
-.char { display: inline-block; will-change: transform; }
+.char { display: inline-block; }
 
 .sub {
   position: absolute;
@@ -111,7 +111,6 @@
   position: absolute;
   border-radius: 50%;
   overflow: hidden;
-  will-change: transform;
 }
 .ball img { object-fit: cover; }
 .p1 { width: 30rem; height: 30rem; left: -6rem; top: 14rem; }

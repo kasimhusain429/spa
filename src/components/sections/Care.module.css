@@ -37,7 +37,6 @@
   position: absolute;
   margin: 0;
   border-radius: 50%;
-  will-change: transform;
 }
 .photo {
   z-index: 2;
@@ -186,7 +185,6 @@
   opacity: 0;
   visibility: hidden;
   color: var(--brass);
-  will-change: transform;
 }
 .cursor span:nth-child(1) { margin-left: 0; }
 .cursor span:nth-child(2) { margin-left: 10px; }
