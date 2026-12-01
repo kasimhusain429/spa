@@ -120,6 +120,14 @@ export function loadTexture(url: string): Promise<ImageTexture> {
   return p;
 }
 
+/** Frees a texture's GPU memory and forgets it (it reloads if asked again). */
+export function releaseTexture(url: string) {
+  const p = cache.get(url);
+  if (!p) return;
+  cache.delete(url);
+  p.then((t) => t.dispose()).catch(() => {});
+}
+
 /* ─────────────────────── Shared GLSL ─────────────────────── */
 
 export const GLSL_COMMON = /* glsl */ `

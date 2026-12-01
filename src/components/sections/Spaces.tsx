@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { ArrowUpRight, MapPin } from "lucide-react";
 import { brand, branches, formatPhone, galleryPhotos, mapsUrl } from "@/content/spa";
 import { useGsap } from "@/lib/useGsap";
-import { gsap, Draggable, prefersReducedMotion } from "@/lib/gsap";
+import { gsap, loadDraggable, prefersReducedMotion } from "@/lib/gsap";
 import { MOTION } from "@/lib/motion";
 import s from "./Spaces.module.css";
 
@@ -77,27 +77,33 @@ export default function Spaces() {
         });
       }
 
-      // Tiles can be picked up and thrown around (desktop pointer only).
-      if (window.matchMedia("(pointer: fine)").matches) {
+      // Tiles can be picked up and thrown around: mouse/trackpad only, and the
+      // plugin is only loaded there (see loadDraggable for why).
+      let drags: { kill: () => void }[] = [];
+      let cancelled = false;
+      if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
         const wall = el.querySelector<HTMLElement>(`.${s.wall}`)!;
-        const drags = Draggable.create(el.querySelectorAll(`.${s.tile}`), {
-          type: "x,y",
-          bounds: wall,
-          inertia: true,
-          zIndexBoost: true,
-          onPress() {
-            gsap.to(this.target, { scale: 1.06, rotate: 0, duration: 0.3 });
-          },
-          onRelease() {
-            gsap.to(this.target, { scale: 1, duration: 0.5 });
-          },
+        loadDraggable().then((Draggable) => {
+          if (cancelled) return;
+          drags = Draggable.create(el.querySelectorAll(`.${s.tile}`), {
+            type: "x,y",
+            bounds: wall,
+            inertia: true,
+            zIndexBoost: true,
+            onPress() {
+              gsap.to(this.target, { scale: 1.06, rotate: 0, duration: 0.3 });
+            },
+            onRelease() {
+              gsap.to(this.target, { scale: 1, duration: 0.5 });
+            },
+          });
         });
-        return () => {
-          drags.forEach((d) => d.kill());
-          mm.revert();
-        };
       }
-      return () => mm.revert();
+      return () => {
+        cancelled = true;
+        drags.forEach((d) => d.kill());
+        mm.revert();
+      };
     },
     root,
   );

@@ -102,13 +102,26 @@ export default function HeroMedia({
     const wrap = wrapRef.current!;
     const small = window.innerWidth < 900;
     video.src = small ? "/media/video/ritual-720.mp4" : "/media/video/ritual.mp4";
-    video.play().catch(() => {
-      /* autoplay can be refused (low-power mode); the poster stays */
-    });
+    const play = () =>
+      video.play().catch(() => {
+        /* autoplay can be refused (low-power mode); the poster stays */
+      });
+    play();
+
+    // Only decode while the capsule is on screen: a playing video keeps the
+    // phone's decoder and GPU busy for the rest of the page otherwise.
+    const playback = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) play();
+        else video.pause();
+      },
+      { rootMargin: "100px" },
+    );
+    playback.observe(wrap);
 
     if (!supportsWebGL()) {
       wrap.dataset.fallback = "true";
-      return;
+      return () => playback.disconnect();
     }
 
     let plane: ShaderPlane;
@@ -127,7 +140,7 @@ export default function HeroMedia({
       });
     } catch {
       wrap.dataset.fallback = "true";
-      return;
+      return () => playback.disconnect();
     }
     planeRef.current = plane;
 
@@ -190,6 +203,7 @@ export default function HeroMedia({
       disposed = true;
       gsap.ticker.remove(tick);
       io.disconnect();
+      playback.disconnect();
       window.removeEventListener("pointermove", onMove);
       video.removeEventListener("playing", attachVideo);
       videoTex?.dispose();

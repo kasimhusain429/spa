@@ -8,72 +8,59 @@ import { registerGsap, ScrollTrigger } from "@/lib/gsap";
  * As each one crosses the middle of the viewport the page field eases to
  * its colour, so section changes read as one continuous wash.
  *
- * The wash is a stack of fixed, full-screen colour layers that crossfade by
- * opacity. Opacity is composited on the GPU, so changing colour mid-scroll
- * costs no repaint (tweening body's background-color repainted the whole
- * page for most of a second, which stuttered touch scrolling).
+ * The wash is a single fixed layer behind the content whose background
+ * colour transitions. Changing it repaints only that one solid layer, never
+ * the page's text and images (tweening body's background did, which
+ * stuttered touch scrolling), and it costs one GPU layer rather than one
+ * full-screen layer per colour.
  */
 export default function Backdrop() {
-  const stack = useRef<HTMLDivElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     registerGsap();
-    const host = stack.current!;
+    const el = layer.current!;
     const root = document.documentElement;
     const triggers: ScrollTrigger[] = [];
-    const layers = new Map<string, HTMLDivElement>();
 
-    // Let the layers show through; the html element keeps linen underneath.
+    // Let the layer show through; the html element keeps linen underneath.
     const prevBodyBg = document.body.style.background;
     document.body.style.background = "transparent";
 
-    const layerFor = (color: string) => {
-      let layer = layers.get(color);
-      if (!layer) {
-        layer = document.createElement("div");
-        layer.style.cssText = `position:absolute;inset:0;background:${color};opacity:0;transition:opacity .9s cubic-bezier(.24,1,.36,1)`;
-        host.appendChild(layer);
-        layers.set(color, layer);
-      }
-      return layer;
-    };
-
     let current = "";
-    const apply = (el: HTMLElement) => {
-      const bg = el.dataset.bg!;
-      root.dataset.theme = el.dataset.theme ?? "light";
+    const apply = (section: HTMLElement) => {
+      const bg = section.dataset.bg!;
+      root.dataset.theme = section.dataset.theme ?? "light";
       if (bg === current) return;
       current = bg;
-      layers.forEach((layer, color) => (layer.style.opacity = color === bg ? "1" : "0"));
+      el.style.backgroundColor = bg;
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
     };
 
     const setup = () => {
       const sections = [...document.querySelectorAll<HTMLElement>("[data-bg]")];
-      sections.forEach((el) => {
-        layerFor(el.dataset.bg!);
+      sections.forEach((section) => {
         triggers.push(
           ScrollTrigger.create({
-            trigger: el,
+            trigger: section,
             start: "top 55%",
             end: "bottom 55%",
-            onEnter: () => apply(el),
-            onEnterBack: () => apply(el),
+            onEnter: () => apply(section),
+            onEnterBack: () => apply(section),
           }),
         );
       });
-      // Start on whichever section is under the middle of the screen.
+      // Start on whichever section is under the middle of the screen, without a fade.
       const mid = window.innerHeight * 0.55;
       const start =
-        sections.find((el) => {
-          const r = el.getBoundingClientRect();
+        sections.find((s) => {
+          const r = s.getBoundingClientRect();
           return r.top <= mid && r.bottom > mid;
         }) ?? sections[0];
       if (start) {
-        const layer = layerFor(start.dataset.bg!);
-        layer.style.transition = "none";
+        el.style.transition = "none";
         apply(start);
-        requestAnimationFrame(() => (layer.style.transition = "opacity .9s cubic-bezier(.24,1,.36,1)"));
+        requestAnimationFrame(() => (el.style.transition = ""));
       }
       ScrollTrigger.refresh();
     };
@@ -82,16 +69,24 @@ export default function Backdrop() {
     return () => {
       cancelAnimationFrame(id);
       triggers.forEach((t) => t.kill());
-      layers.forEach((l) => l.remove());
       document.body.style.background = prevBodyBg;
     };
   }, []);
 
   return (
     <div
-      ref={stack}
+      ref={layer}
       aria-hidden="true"
-      style={{ position: "fixed", inset: 0, zIndex: -1, pointerEvents: "none" }}
+      // Oversized vertically so a phone's address bar sliding in or out
+      // never uncovers an edge of the layer mid-scroll.
+      style={{
+        position: "fixed",
+        inset: "-25vh 0",
+        zIndex: -1,
+        pointerEvents: "none",
+        backgroundColor: "#f1efe4",
+        transition: "background-color .9s cubic-bezier(.24,1,.36,1)",
+      }}
     />
   );
 }

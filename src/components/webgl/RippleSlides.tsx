@@ -1,9 +1,20 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
+import Image from "next/image";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import * as THREE from "three";
 import { gsap } from "@/lib/gsap";
-import { createShaderPlane, GLSL_COMMON, loadTexture, supportsWebGL, type ShaderPlane } from "./shaderPlane";
+import { createShaderPlane, GLSL_COMMON, loadTexture, releaseTexture, supportsWebGL, type ShaderPlane } from "./shaderPlane";
+
+/**
+ * Texture URL at the size the circle actually needs, via Next's image
+ * optimiser (WebP/AVIF), instead of the full-size JPEG: ~640px on phones,
+ * ~1200px on desktop. Widths must be in Next's default deviceSizes.
+ */
+const textureUrl = (src: string) => {
+  const w = typeof window !== "undefined" && window.innerWidth < 900 ? 640 : 1200;
+  return `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75`;
+};
 
 const FRAGMENT = /* glsl */ `
   precision highp float;
@@ -79,6 +90,26 @@ export default function RippleSlides({
   const current = useRef(initial);
   const queued = useRef<number | null>(null);
   const busy = useRef(false);
+  const held = useRef(new Set<string>());
+  // Only used when WebGL is unavailable: one <Image> showing the current slide.
+  const [shown, setShown] = useState(initial);
+
+  /** Load a slide's texture and remember it so it can be freed later. */
+  const texture = (i: number) => {
+    const url = textureUrl(images[i]);
+    held.current.add(url);
+    return loadTexture(url);
+  };
+  /** Keep only the current and next slides on the GPU. */
+  const trim = (index: number) => {
+    const keep = new Set([textureUrl(images[index]), textureUrl(images[(index + 1) % images.length])]);
+    held.current.forEach((url) => {
+      if (!keep.has(url)) {
+        releaseTexture(url);
+        held.current.delete(url);
+      }
+    });
+  };
 
   const transition = async (index: number) => {
     const plane = planeRef.current;
@@ -86,11 +117,8 @@ export default function RippleSlides({
     if (index === current.current) return;
     wrap?.setAttribute("aria-label", alts[index]);
     if (!plane) {
-      // Fallback crossfade
-      wrap?.querySelectorAll<HTMLImageElement>("img").forEach((img, i) => {
-        img.style.opacity = i === index ? "1" : "0";
-      });
       current.current = index;
+      setShown(index);
       return;
     }
     if (busy.current) {
@@ -98,7 +126,7 @@ export default function RippleSlides({
       return;
     }
     busy.current = true;
-    const tex = await loadTexture(images[index]);
+    const tex = await texture(index);
     const u = plane.uniforms;
     u.uTex1.value = tex;
     u.uTexRes1.value.set(tex.image.width, tex.image.height);
@@ -109,8 +137,10 @@ export default function RippleSlides({
     u.uProgress.value = 0;
     current.current = index;
     busy.current = false;
-    // Preload the next one so the following transition starts instantly.
-    loadTexture(images[(index + 1) % images.length]).catch(() => {});
+    // Preload the next one so the following transition starts instantly,
+    // and free everything else.
+    texture((index + 1) % images.length).catch(() => {});
+    trim(index);
     if (queued.current !== null) {
       const q = queued.current;
       queued.current = null;
@@ -147,7 +177,8 @@ export default function RippleSlides({
       return;
     }
     let disposed = false;
-    loadTexture(images[current.current]).then((t) => {
+    const heldUrls = held.current;
+    texture(current.current).then((t) => {
       if (disposed) return;
       plane.uniforms.uTex0.value = t;
       plane.uniforms.uTex1.value = t;
@@ -155,7 +186,7 @@ export default function RippleSlides({
       plane.uniforms.uTexRes1.value.set(t.image.width, t.image.height);
       planeRef.current = plane;
       wrap.dataset.gl = "true";
-      loadTexture(images[(current.current + 1) % images.length]).catch(() => {});
+      texture((current.current + 1) % images.length).catch(() => {});
     });
 
     const hover = { v: 0, t: 0, x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
@@ -211,6 +242,8 @@ export default function RippleSlides({
       wrap.removeEventListener("pointerleave", onLeave);
       plane.dispose();
       planeRef.current = null;
+      heldUrls.forEach((url) => releaseTexture(url));
+      heldUrls.clear();
     };
     // images are static content
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -218,16 +251,9 @@ export default function RippleSlides({
 
   return (
     <div ref={wrapRef} className={className} data-ripple role="img" aria-label={alts[initial]}>
-      {images.map((src, i) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={src + i}
-          src={src}
-          alt=""
-          loading={i === initial ? "eager" : "lazy"}
-          style={{ opacity: i === initial ? 1 : 0 }}
-        />
-      ))}
+      {/* One right-sized image: shown until WebGL is ready, or as the fallback.
+          (Twelve stacked full-size JPEGs cost ~43 MB of decoded memory.) */}
+      <Image src={images[shown]} alt="" fill sizes="(max-width: 899px) 80vw, 43rem" />
       <canvas ref={canvasRef} aria-hidden="true" />
     </div>
   );

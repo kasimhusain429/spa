@@ -41,9 +41,9 @@
   height: 95rem;
   margin-left: -47.5rem;
   border-radius: 50%;
-  background: var(--sage-light);
-  -webkit-mask-image: linear-gradient(to bottom, #000 38%, transparent 52%);
-  mask-image: linear-gradient(to bottom, #000 38%, transparent 52%);
+  /* The fade is painted into the fill itself. A CSS mask-image did the same
+     but needs its own GPU mask layer, which phones can ill afford. */
+  background: linear-gradient(to bottom, var(--sage-light) 38%, rgb(220 228 210 / 0) 52%);
 }
 .circleWrap {
   position: absolute;
@@ -70,7 +70,9 @@
   object-fit: cover;
   transition: opacity 1.2s var(--ease);
 }
-.circle[data-gl="true"] img { opacity: 0 !important; }
+/* Once WebGL draws the slide, drop the fallback image entirely so the
+   browser can release its decoded bitmap. */
+.circle[data-gl="true"] img { display: none; }
 
 .book {
   position: absolute;

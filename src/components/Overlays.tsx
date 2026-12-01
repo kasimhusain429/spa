@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { gsap, registerGsap } from "@/lib/gsap";
 import { onOverlay, type Overlay } from "@/lib/ui";
-import { getLenis } from "@/components/providers/SmoothScroll";
+import { lockScroll, unlockScroll } from "@/components/providers/SmoothScroll";
 import { brand, branches, formatPhone, mapsUrl, story } from "@/content/spa";
 import { navLinks } from "./Header";
 import s from "./Overlays.module.css";
@@ -28,7 +28,7 @@ export default function Overlays() {
     if (!open) return;
     const dlg = dialogFor(open)!;
     if (!dlg.open) dlg.showModal();
-    getLenis()?.stop();
+    lockScroll();
     const panel = dlg.querySelector("[data-panel]");
     const items = dlg.querySelectorAll("[data-item]");
     const tl = gsap.timeline();
@@ -38,7 +38,7 @@ export default function Overlays() {
     tl.from(items, { y: 40, autoAlpha: 0, duration: 0.8, stagger: 0.05 }, 0.25);
 
     const onClose = () => {
-      getLenis()?.start();
+      unlockScroll();
       setOpen(null);
     };
     dlg.addEventListener("close", onClose);
@@ -55,7 +55,7 @@ export default function Overlays() {
     const panel = dlg.querySelector("[data-panel]");
     // Restart scrolling now, not on the dialog's close event: Lenis.start()
     // resets any in-flight scroll, which would cut short a menu link's jump.
-    getLenis()?.start();
+    unlockScroll();
     gsap
       .timeline({ onComplete: () => dlg.close() })
       .to(panel, name === "story" ? { xPercent: 100, duration: 0.6, ease: "power2.in" } : { yPercent: -100, duration: 0.6, ease: "power2.in" })
