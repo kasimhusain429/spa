@@ -3,43 +3,79 @@
 import { useEffect, useRef } from "react";
 import { registerGsap, ScrollTrigger } from "@/lib/gsap";
 
+const BASE_BG = "#f1efe4";
+
 /**
  * Sections declare `data-bg` (a colour) and `data-theme` (light|dark).
  * As each one crosses the middle of the viewport the page field eases to
  * its colour, so section changes read as one continuous wash.
  *
- * The wash is a single fixed layer behind the content whose background
- * colour transitions. Changing it repaints only that one solid layer, never
- * the page's text and images (tweening body's background did, which
- * stuttered touch scrolling), and it costs one GPU layer rather than one
- * full-screen layer per colour.
+ * `html` holds the base linen colour; only non-base colours get a fixed
+ * overlay layer that crossfades via GPU-composited `opacity` (zero
+ * main-thread repaints), and hides itself (`visibility: hidden`) when
+ * inactive so idle layers cost no compositor memory.
  */
 export default function Backdrop() {
-  const layer = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     registerGsap();
-    const el = layer.current!;
+    const host = hostRef.current!;
     const root = document.documentElement;
     const triggers: ScrollTrigger[] = [];
+    const layers = new Map<string, HTMLDivElement>();
 
-    // Let the layer show through; the html element keeps linen underneath.
+    // Let the layers show through; the html element keeps linen underneath.
     const prevBodyBg = document.body.style.background;
     document.body.style.background = "transparent";
 
+    const layerFor = (color: string) => {
+      let layer = layers.get(color);
+      if (!layer) {
+        layer = document.createElement("div");
+        layer.style.cssText =
+          `position:absolute;inset:0;background:${color};opacity:0;visibility:hidden;` +
+          `transition:opacity .9s cubic-bezier(.24,1,.36,1);will-change:opacity`;
+        layer.addEventListener("transitionend", (e) => {
+          if (e.propertyName === "opacity" && layer!.style.opacity === "0") {
+            layer!.style.visibility = "hidden";
+          }
+        });
+        host.appendChild(layer);
+        layers.set(color, layer);
+      }
+      return layer;
+    };
+
     let current = "";
-    const apply = (section: HTMLElement) => {
+    const apply = (section: HTMLElement, instant = false) => {
       const bg = section.dataset.bg!;
       root.dataset.theme = section.dataset.theme ?? "light";
       if (bg === current) return;
       current = bg;
-      el.style.backgroundColor = bg;
+      layers.forEach((layer, color) => {
+        if (instant) layer.style.transition = "none";
+        if (color === bg) {
+          layer.style.visibility = "visible";
+          layer.style.opacity = "1";
+        } else {
+          layer.style.opacity = "0";
+          if (instant) layer.style.visibility = "hidden";
+        }
+        if (instant) {
+          requestAnimationFrame(() => {
+            layer.style.transition = "opacity .9s cubic-bezier(.24,1,.36,1)";
+          });
+        }
+      });
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
     };
 
     const setup = () => {
       const sections = [...document.querySelectorAll<HTMLElement>("[data-bg]")];
       sections.forEach((section) => {
+        const bg = section.dataset.bg!;
+        if (bg.toLowerCase() !== BASE_BG) layerFor(bg);
         triggers.push(
           ScrollTrigger.create({
             trigger: section,
@@ -57,11 +93,7 @@ export default function Backdrop() {
           const r = s.getBoundingClientRect();
           return r.top <= mid && r.bottom > mid;
         }) ?? sections[0];
-      if (start) {
-        el.style.transition = "none";
-        apply(start);
-        requestAnimationFrame(() => (el.style.transition = ""));
-      }
+      if (start) apply(start, true);
       ScrollTrigger.refresh();
     };
     // Wait a frame so pinned sections have created their spacers.
@@ -69,13 +101,14 @@ export default function Backdrop() {
     return () => {
       cancelAnimationFrame(id);
       triggers.forEach((t) => t.kill());
+      layers.forEach((l) => l.remove());
       document.body.style.background = prevBodyBg;
     };
   }, []);
 
   return (
     <div
-      ref={layer}
+      ref={hostRef}
       aria-hidden="true"
       // Oversized vertically so a phone's address bar sliding in or out
       // never uncovers an edge of the layer mid-scroll.
@@ -84,8 +117,7 @@ export default function Backdrop() {
         inset: "-25vh 0",
         zIndex: -1,
         pointerEvents: "none",
-        backgroundColor: "#f1efe4",
-        transition: "background-color .9s cubic-bezier(.24,1,.36,1)",
+        contain: "strict",
       }}
     />
   );

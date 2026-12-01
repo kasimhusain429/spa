@@ -34,6 +34,11 @@ export default function Header({ instant = false }: { instant?: boolean }) {
     let hidden = false;
     let anchor = 0;
     let lastDir = 0;
+    let threshold = window.innerHeight * 0.6;
+    const updateThreshold = () => {
+      threshold = window.innerHeight * 0.6;
+    };
+    ScrollTrigger.addEventListener("refresh", updateThreshold);
     const st = ScrollTrigger.create({
       start: 0,
       end: "max",
@@ -44,7 +49,7 @@ export default function Header({ instant = false }: { instant?: boolean }) {
           anchor = y;
         }
         let next = hidden;
-        if (y < window.innerHeight * 0.6) next = false;
+        if (y < threshold) next = false;
         else if (y - anchor > 12) next = true;
         else if (anchor - y > 12) next = false;
         if (next !== hidden) {
@@ -53,7 +58,10 @@ export default function Header({ instant = false }: { instant?: boolean }) {
         }
       },
     });
-    return () => st.kill();
+    return () => {
+      ScrollTrigger.removeEventListener("refresh", updateThreshold);
+      st.kill();
+    };
   }, [instant]);
 
   return (

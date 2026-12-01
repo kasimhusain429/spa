@@ -95,30 +95,53 @@ export default function Care() {
         });
         // Touch: the pile rises once, staggered by speed, then stays still.
         mm.add(MOTION.entranceOnly, () => {
-          gsap.from(discs, {
-            y: (i: number) => `${6 * Number(discs[i].dataset.speed)}rem`,
+          const visibleDiscs = discs.filter((d) => getComputedStyle(d).display !== "none");
+          gsap.from(visibleDiscs, {
+            y: (i: number) => `${6 * Number(visibleDiscs[i].dataset.speed)}rem`,
             autoAlpha: 0,
-            duration: 1.3,
-            stagger: 0.08,
+            duration: 1.1,
+            stagger: 0.07,
             clearProps: "transform",
             scrollTrigger: { trigger: pileEl, start: "top 88%", once: true },
           });
+          gsap.from(el.querySelector(`.${s.big}`), {
+            y: 30,
+            autoAlpha: 0,
+            duration: 0.9,
+            clearProps: "transform",
+            scrollTrigger: { trigger: el.querySelector(`.${s.big}`), start: "top 85%", once: true },
+          });
+          gsap.from(el.querySelector(`.${s.small}`), {
+            y: 20,
+            autoAlpha: 0,
+            duration: 0.8,
+            clearProps: "transform",
+            scrollTrigger: { trigger: el.querySelector(`.${s.small}`), start: "top 88%", once: true },
+          });
         });
 
-        const big = SplitText.create(el.querySelector(`.${s.big}`), { type: "lines,words,chars", linesClass: "line-mask" });
-        gsap.from(big.chars, {
-          yPercent: 90,
-          autoAlpha: 0,
-          stagger: 0.02,
-          duration: 1.1,
-          scrollTrigger: { trigger: el.querySelector(`.${s.big}`), start: "top 80%" },
-        });
-        const small = SplitText.create(el.querySelector(`.${s.small}`), { type: "lines", mask: "lines" });
-        gsap.from(small.lines, {
-          yPercent: 105,
-          stagger: 0.08,
-          duration: 1,
-          scrollTrigger: { trigger: el.querySelector(`.${s.small}`), start: "top 85%" },
+        mm.add(MOTION.scrollLinked, () => {
+          const big = SplitText.create(el.querySelector(`.${s.big}`), { type: "lines,words,chars", linesClass: "line-mask" });
+          gsap.from(big.chars, {
+            yPercent: 90,
+            autoAlpha: 0,
+            stagger: 0.02,
+            duration: 1.1,
+            clearProps: "transform",
+            scrollTrigger: { trigger: el.querySelector(`.${s.big}`), start: "top 80%", once: true },
+          });
+          const small = SplitText.create(el.querySelector(`.${s.small}`), { type: "lines", mask: "lines" });
+          gsap.from(small.lines, {
+            yPercent: 105,
+            stagger: 0.08,
+            duration: 1,
+            clearProps: "transform",
+            scrollTrigger: { trigger: el.querySelector(`.${s.small}`), start: "top 85%", once: true },
+          });
+          return () => {
+            big.revert();
+            small.revert();
+          };
         });
       }
 

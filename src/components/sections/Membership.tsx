@@ -16,18 +16,20 @@ export default function Membership() {
       const el = root.current!;
       if (prefersReducedMotion()) return;
       gsap.from(el.querySelectorAll(`.${s.col}`), {
-        y: 120,
+        y: 80,
         rotate: (i) => [-4, 3, -2, 4, -3][i] ?? 0,
         autoAlpha: 0,
-        duration: 1.3,
-        stagger: 0.09,
-        scrollTrigger: { trigger: el.querySelector(`.${s.grid}`), start: "top 85%" },
+        duration: 1,
+        stagger: 0.08,
+        clearProps: "transform",
+        scrollTrigger: { trigger: el.querySelector(`.${s.grid}`), start: "top 85%", once: true },
       });
       gsap.from(el.querySelector(`.${s.title}`), {
-        yPercent: 60,
+        yPercent: 40,
         autoAlpha: 0,
-        duration: 1.2,
-        scrollTrigger: { trigger: el, start: "top 75%" },
+        duration: 1,
+        clearProps: "transform",
+        scrollTrigger: { trigger: el, start: "top 75%", once: true },
       });
     },
     root,

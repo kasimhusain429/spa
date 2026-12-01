@@ -69,8 +69,10 @@ export default function Treatments() {
       gsap.to(col, { yPercent: -10 * digit, duration: reduce ? 0 : 1.1 });
     });
 
-    // Rotate wheel so the active thumb sits at 9 o'clock
-    gsap.to(wheel.current, { "--turn": `${-i * (360 / N)}deg`, duration: reduce ? 0 : 1.4, ease: "calm" });
+    // Rotate wheel so the active thumb sits at 9 o'clock (desktop only)
+    if (wheel.current && getComputedStyle(wheel.current).display !== "none") {
+      gsap.to(wheel.current, { "--turn": `${-i * (360 / N)}deg`, duration: reduce ? 0 : 1.4, ease: "calm" });
+    }
   }, []);
 
   const restart = useCallback(() => {
@@ -128,8 +130,9 @@ export default function Treatments() {
       });
 
       if (prefersReducedMotion()) return;
-      const stage = el.querySelector(`.${s.stage}`);
-      const arc = el.querySelector(`.${s.arc}`);
+      const stage = el.querySelector(`.${s.stage}`)!;
+      const arc = el.querySelector(`.${s.arc}`)!;
+      const circle = el.querySelector(`.${s.circle}`)!;
       const mm = gsap.matchMedia();
       // Mouse/trackpad: the mega title drifts up and the arc grows with the scroll.
       mm.add(MOTION.scrollLinked, () => {
@@ -143,35 +146,44 @@ export default function Treatments() {
           ease: "none",
           scrollTrigger: { trigger: stage, start: "top bottom", end: "top 30%", scrub: true },
         });
+        gsap.from(circle, {
+          scale: 0.7,
+          autoAlpha: 0,
+          duration: 1.4,
+          clearProps: "transform",
+          scrollTrigger: { trigger: stage, start: "top 70%", once: true },
+        });
       });
-      // Touch: the same gestures, played once on arrival (see lib/motion).
+      // Touch: light opacity/transform entrances without rescaling the WebGL canvas or 40rem arc.
       mm.add(MOTION.entranceOnly, () => {
         gsap.from(title.current, {
-          yPercent: 35,
+          yPercent: 25,
           autoAlpha: 0,
-          duration: 1.2,
+          duration: 1,
           clearProps: "transform",
-          scrollTrigger: { trigger: el, start: "top 85%", once: true },
+          scrollTrigger: { trigger: el, start: "top 88%", once: true },
         });
         gsap.from(arc, {
-          scale: 0.7,
-          duration: 1.6,
-          clearProps: "transform",
+          autoAlpha: 0,
+          duration: 1,
           scrollTrigger: { trigger: stage, start: "top 90%", once: true },
         });
+        gsap.from(circle, {
+          autoAlpha: 0,
+          duration: 1,
+          scrollTrigger: { trigger: stage, start: "top 80%", once: true },
+        });
       });
-      gsap.from(el.querySelector(`.${s.circle}`), {
-        scale: 0.7,
-        autoAlpha: 0,
-        duration: 1.6,
-        scrollTrigger: { trigger: el.querySelector(`.${s.stage}`), start: "top 70%" },
-      });
-      gsap.from(el.querySelectorAll(`.${s.thumb}`), {
-        scale: 0,
-        duration: 1,
-        stagger: 0.05,
-        ease: "back.out(1.7)",
-        scrollTrigger: { trigger: stage, start: "top 60%" },
+      // Wheel thumbs are display:none on mobile; only animate them on desktop.
+      mm.add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
+        gsap.from(el.querySelectorAll(`.${s.thumb}`), {
+          scale: 0,
+          duration: 1,
+          stagger: 0.05,
+          ease: "back.out(1.7)",
+          clearProps: "transform",
+          scrollTrigger: { trigger: stage, start: "top 60%", once: true },
+        });
       });
       return () => mm.revert();
     },

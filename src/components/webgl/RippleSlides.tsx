@@ -162,6 +162,7 @@ export default function RippleSlides({
       plane = createShaderPlane({
         canvas,
         fragmentShader: FRAGMENT,
+        alpha: false,
         uniforms: {
           uTex0: { value: null },
           uTex1: { value: null },

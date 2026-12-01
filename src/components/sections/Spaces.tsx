@@ -57,23 +57,25 @@ export default function Spaces() {
             );
           });
         });
-        // Touch: the dome is simply there; the photos settle in once.
+        // Touch: the dome is simply there; only animate visible photos once.
         mm.add(MOTION.entranceOnly, () => {
-          gsap.from(tiles, {
-            y: (i: number) => `${4 * Number(tiles[i].dataset.speed) + 2}rem`,
+          const visibleTiles = tiles.filter((t) => getComputedStyle(t).display !== "none");
+          gsap.from(visibleTiles, {
+            y: (i: number) => `${4 * Number(visibleTiles[i].dataset.speed) + 2}rem`,
             autoAlpha: 0,
-            duration: 1.2,
-            stagger: 0.06,
+            duration: 1,
+            stagger: 0.05,
             clearProps: "transform",
             scrollTrigger: { trigger: wallEl, start: "top 85%", once: true },
           });
         });
         gsap.from(el.querySelectorAll(`.${s.row}`), {
-          y: 60,
+          y: 40,
           autoAlpha: 0,
-          stagger: 0.08,
-          duration: 1.1,
-          scrollTrigger: { trigger: el.querySelector(`.${s.list}`), start: "top 85%" },
+          stagger: 0.07,
+          duration: 0.9,
+          clearProps: "transform",
+          scrollTrigger: { trigger: el.querySelector(`.${s.list}`), start: "top 85%", once: true },
         });
       }
 

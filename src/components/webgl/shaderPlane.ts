@@ -39,13 +39,14 @@ export function createShaderPlane(opts: {
   canvas: HTMLCanvasElement;
   fragmentShader: string;
   uniforms: Record<string, THREE.IUniform>;
+  alpha?: boolean;
 }) {
-  const { canvas, fragmentShader, uniforms } = opts;
+  const { canvas, fragmentShader, uniforms, alpha = true } = opts;
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    alpha: true,
+    alpha,
     antialias: false,
-    premultipliedAlpha: true,
+    premultipliedAlpha: alpha,
     powerPreference: "high-performance",
   });
   // Textures are sampled raw and written raw, so the shader sees the same
@@ -57,7 +58,7 @@ export function createShaderPlane(opts: {
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader,
-    transparent: true,
+    transparent: alpha,
     uniforms: {
       uRes: { value: new THREE.Vector2(1, 1) },
       uTime: { value: 0 },
@@ -67,10 +68,17 @@ export function createShaderPlane(opts: {
   const geometry = new THREE.PlaneGeometry(2, 2);
   scene.add(new THREE.Mesh(geometry, material));
 
+  let lastW = 0;
+  let lastH = 0;
+  let lastDpr = 0;
   const resize = () => {
     const w = Math.max(1, canvas.clientWidth);
     const h = Math.max(1, canvas.clientHeight);
     const dpr = adaptiveDpr();
+    if (w === lastW && h === lastH && dpr === lastDpr) return;
+    lastW = w;
+    lastH = h;
+    lastDpr = dpr;
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     (material.uniforms.uRes.value as THREE.Vector2).set(w * dpr, h * dpr);
@@ -109,7 +117,10 @@ export function loadTexture(url: string): Promise<ImageTexture> {
           t.minFilter = THREE.LinearFilter;
           t.magFilter = THREE.LinearFilter;
           t.generateMipmaps = false;
-          resolve(t);
+          // Decode off the main thread before texImage2D uploads the bitmap.
+          const img = t.image as HTMLImageElement | undefined;
+          if (img?.decode) img.decode().catch(() => {}).finally(() => resolve(t));
+          else resolve(t);
         },
         undefined,
         reject,

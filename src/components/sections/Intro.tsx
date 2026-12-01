@@ -101,20 +101,7 @@ export default function Intro() {
         };
       }
 
-      // ── Scroll: headline parallax + camera push on the video ──
-      gsap
-        .timeline({
-          scrollTrigger: {
-            trigger: hero,
-            start: "top top",
-            end: "bottom top",
-            scrub: true,
-            onUpdate: (self) => media.current?.setScroll(self.progress),
-          },
-        })
-        .to(el.querySelectorAll('[data-hl="left"]'), { y: "-14rem", ease: "none" }, 0)
-        .to(el.querySelectorAll('[data-hl="right"]'), { y: "-7rem", ease: "none" }, 0)
-        .to(sub.lines, { yPercent: -60, autoAlpha: 0, ease: "none", stagger: 0.02 }, 0);
+      const mm = gsap.matchMedia();
 
       // ── Statement lines rise out of masks ──
       const statement = SplitText.create(el.querySelector(`.${s.statement}`), {
@@ -127,17 +114,39 @@ export default function Intro() {
             yPercent: 105,
             duration: 1.2,
             stagger: 0.09,
-            scrollTrigger: { trigger: self.elements[0], start: "top 82%" },
+            clearProps: "transform",
+            scrollTrigger: { trigger: self.elements[0], start: "top 82%", once: true },
           });
         },
       });
 
-      // ── Portholes ──
-      // Mouse/trackpad: scale in and drift at their own speeds with the scroll.
-      // Touch: scale in once on arrival, then stay put (see lib/motion).
-      const mm = gsap.matchMedia();
-      const balls = el.querySelectorAll<HTMLElement>(`.${s.ball}`);
+      // ── Portholes + Hero scrub + Oil stream ──
+      // Mouse/trackpad: scrub hero parallax, porthole drift, and oil stream.
+      // Touch: scale portholes in once on arrival, then stay put (see lib/motion).
+      const balls = [...el.querySelectorAll<HTMLElement>(`.${s.ball}`)].filter(
+        (b) => getComputedStyle(b).display !== "none",
+      );
+      const svg = el.querySelector<SVGSVGElement>(`.${s.stream}`)!;
+      const path = svg.querySelector("path")!;
+      const dropEl = el.querySelector<HTMLElement>(`.${s.streamDrop}`)!;
+      const btn = el.querySelector<HTMLElement>(`.${s.storyBtn}`)!;
+      const about = el.querySelector<HTMLElement>(`.${s.about}`)!;
+
       mm.add(MOTION.scrollLinked, () => {
+        gsap
+          .timeline({
+            scrollTrigger: {
+              trigger: hero,
+              start: "top top",
+              end: "bottom top",
+              scrub: true,
+              onUpdate: (self) => media.current?.setScroll(self.progress),
+            },
+          })
+          .to(el.querySelectorAll('[data-hl="left"]'), { y: "-14rem", ease: "none" }, 0)
+          .to(el.querySelectorAll('[data-hl="right"]'), { y: "-7rem", ease: "none" }, 0)
+          .to(sub.lines, { yPercent: -60, autoAlpha: 0, ease: "none", stagger: 0.02 }, 0);
+
         balls.forEach((b) => {
           gsap.fromTo(
             b,
@@ -150,7 +159,64 @@ export default function Intro() {
             },
           );
         });
+
+        if (getComputedStyle(svg).display === "none") return;
+
+        const layout = () => {
+          // Coordinates are relative to the stream SVG, which starts one
+          // viewport above the about block so it can begin inside the hero.
+          const base = svg.getBoundingClientRect();
+          const c = capsule.getBoundingClientRect();
+          const b = btn.getBoundingClientRect();
+          const x0 = c.left + c.width / 2 - base.left;
+          const y0 = c.bottom - base.top - 2;
+          const x1 = b.left + b.width / 2 - base.left;
+          const y1 = b.top - base.top + b.height * 0.5;
+          const h = y1 - y0;
+          svg.setAttribute("viewBox", `0 0 ${base.width} ${base.height}`);
+          // Falls briefly, then swings out past the right edge of the statement
+          // before settling onto the button, so it never crosses the copy.
+          const swing = b.width * 0.45;
+          path.setAttribute(
+            "d",
+            `M${x0},${y0} C${x0},${y0 + h * 0.18} ${x1 + swing},${y0 + h * 0.05} ${x1 + swing * 0.85},${y0 + h * 0.45} S${x1},${y1 - h * 0.15} ${x1},${y1}`,
+          );
+        };
+        layout();
+        const draw = gsap.fromTo(
+          path,
+          { drawSVG: "0%" },
+          {
+            drawSVG: "100%",
+            ease: "none",
+            scrollTrigger: {
+              trigger: about,
+              start: "top 70%",
+              endTrigger: btn,
+              end: "center 62%",
+              scrub: 0.6,
+              onUpdate(self) {
+                const len = path.getTotalLength();
+                const pt = path.getPointAtLength(len * self.progress);
+                const back = path.getPointAtLength(Math.max(0, len * self.progress - 2));
+                const ang = (Math.atan2(pt.y - back.y, pt.x - back.x) * 180) / Math.PI - 90;
+                gsap.set(dropEl, {
+                  x: pt.x,
+                  y: pt.y,
+                  rotate: ang,
+                  autoAlpha: self.progress > 0.01 && self.progress < 0.99 ? 1 : 0,
+                });
+              },
+            },
+          },
+        );
+        ScrollTrigger.addEventListener("refresh", layout);
+        return () => {
+          draw.scrollTrigger?.kill();
+          ScrollTrigger.removeEventListener("refresh", layout);
+        };
       });
+
       mm.add(MOTION.entranceOnly, () => {
         balls.forEach((b) => {
           gsap.from(b, {
@@ -163,69 +229,11 @@ export default function Intro() {
         });
       });
 
-      // ── Oil stream: drawn from the capsule down to "Our story" ──
-      const svg = el.querySelector<SVGSVGElement>(`.${s.stream}`)!;
-      const path = svg.querySelector("path")!;
-      const dropEl = el.querySelector<HTMLElement>(`.${s.streamDrop}`)!;
-      const btn = el.querySelector<HTMLElement>(`.${s.storyBtn}`)!;
-      const about = el.querySelector<HTMLElement>(`.${s.about}`)!;
-      const layout = () => {
-        // Coordinates are relative to the stream SVG, which starts one
-        // viewport above the about block so it can begin inside the hero.
-        const base = svg.getBoundingClientRect();
-        const c = capsule.getBoundingClientRect();
-        const b = btn.getBoundingClientRect();
-        const x0 = c.left + c.width / 2 - base.left;
-        const y0 = c.bottom - base.top - 2;
-        const x1 = b.left + b.width / 2 - base.left;
-        const y1 = b.top - base.top + b.height * 0.5;
-        const h = y1 - y0;
-        svg.setAttribute("viewBox", `0 0 ${base.width} ${base.height}`);
-        // Falls briefly, then swings out past the right edge of the statement
-        // before settling onto the button, so it never crosses the copy.
-        const swing = b.width * 0.45;
-        path.setAttribute(
-          "d",
-          `M${x0},${y0} C${x0},${y0 + h * 0.18} ${x1 + swing},${y0 + h * 0.05} ${x1 + swing * 0.85},${y0 + h * 0.45} S${x1},${y1 - h * 0.15} ${x1},${y1}`,
-        );
-      };
-      layout();
-      const draw = gsap.fromTo(
-        path,
-        { drawSVG: "0%" },
-        {
-          drawSVG: "100%",
-          ease: "none",
-          scrollTrigger: {
-            trigger: about,
-            start: "top 70%",
-            endTrigger: btn,
-            end: "center 62%",
-            scrub: 0.6,
-            onUpdate(self) {
-              const len = path.getTotalLength();
-              const pt = path.getPointAtLength(len * self.progress);
-              const back = path.getPointAtLength(Math.max(0, len * self.progress - 2));
-              const ang = (Math.atan2(pt.y - back.y, pt.x - back.x) * 180) / Math.PI - 90;
-              gsap.set(dropEl, {
-                x: pt.x,
-                y: pt.y,
-                rotate: ang,
-                autoAlpha: self.progress > 0.01 && self.progress < 0.99 ? 1 : 0,
-              });
-            },
-          },
-        },
-      );
-      ScrollTrigger.addEventListener("refresh", layout);
-
       return () => {
         ro.disconnect();
         off();
         statement.revert();
         mm.revert();
-        draw.scrollTrigger?.kill();
-        ScrollTrigger.removeEventListener("refresh", layout);
       };
     },
     root,

@@ -81,14 +81,15 @@ export default function Visit() {
         };
       });
 
-      mm.add("(max-width: 899px), (prefers-reduced-motion: reduce)", () => {
+      mm.add("(max-width: 899px) and (prefers-reduced-motion: no-preference)", () => {
         gsap.from(el.querySelectorAll(`.${s.card}`), {
-          y: 60,
+          y: 40,
           rotate: 4,
           autoAlpha: 0,
-          stagger: 0.1,
-          duration: 1,
-          scrollTrigger: { trigger: el.querySelector(`.${s.deck}`), start: "top 85%" },
+          stagger: 0.08,
+          duration: 0.9,
+          clearProps: "transform",
+          scrollTrigger: { trigger: el.querySelector(`.${s.deck}`), start: "top 85%", once: true },
         });
       });
 

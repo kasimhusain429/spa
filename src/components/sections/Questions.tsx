@@ -40,7 +40,7 @@ export default function Questions() {
         onToggle: (self) => (el.dataset.inview = String(self.isActive)),
       });
 
-      // Mouse/trackpad only: drops drift at their own depth as you scroll.
+      // Mouse/trackpad only: drops drift at their own depth as you scroll, and headline splits per-char.
       const mm = gsap.matchMedia();
       mm.add(MOTION.scrollLinked, () => {
         el.querySelectorAll<HTMLElement>(`.${s.float}`).forEach((d) => {
@@ -51,22 +51,35 @@ export default function Questions() {
             { y: `${-30 * z}vh`, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } },
           );
         });
+        const split = SplitText.create(el.querySelector(`.${s.big}`), { type: "words,chars" });
+        gsap.from(split.chars, {
+          yPercent: 90,
+          autoAlpha: 0,
+          stagger: 0.03,
+          duration: 1.1,
+          clearProps: "transform",
+          scrollTrigger: { trigger: el.querySelector(`.${s.big}`), start: "top 80%", once: true },
+        });
+        return () => split.revert();
       });
 
-      const split = SplitText.create(el.querySelector(`.${s.big}`), { type: "words,chars" });
-      gsap.from(split.chars, {
-        yPercent: 90,
-        autoAlpha: 0,
-        stagger: 0.03,
-        duration: 1.1,
-        scrollTrigger: { trigger: el.querySelector(`.${s.big}`), start: "top 80%" },
+      mm.add(MOTION.entranceOnly, () => {
+        gsap.from(el.querySelector(`.${s.big}`), {
+          y: 30,
+          autoAlpha: 0,
+          duration: 0.9,
+          clearProps: "transform",
+          scrollTrigger: { trigger: el.querySelector(`.${s.big}`), start: "top 85%", once: true },
+        });
       });
+
       gsap.from(el.querySelectorAll(`.${s.faq} details`), {
-        y: 40,
+        y: 30,
         autoAlpha: 0,
-        stagger: 0.07,
-        duration: 1,
-        scrollTrigger: { trigger: el.querySelector(`.${s.faq}`), start: "top 85%" },
+        stagger: 0.06,
+        duration: 0.9,
+        clearProps: "transform",
+        scrollTrigger: { trigger: el.querySelector(`.${s.faq}`), start: "top 85%", once: true },
       });
       return () => mm.revert();
     },
